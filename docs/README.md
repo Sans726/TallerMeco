@@ -1,17 +1,17 @@
 # Documentación de TallerMeco
 
-Esta carpeta reúne el estado vigente del trabajo, las decisiones del modelo y el alcance funcional de las fases del proyecto.
+Estado vigente al **1 de diciembre de 2026**: [entrega académica V1–V10](estado-del-proyecto.md), [pruebas realizadas](PRUEBAS-DATOS-FICTICIOS.md#registro-de-validaciones) y [arranque local con cameraadmin original](../README.md#ejecución-local-en-camerabox). Los documentos de incrementos V6/V7 y las auditorías anteriores son antecedentes; no describen por sí solos las funciones actuales de reparación y cotización.
 
 ## Guía de lectura
 
 | Documento | Para qué sirve |
 |---|---|
 | [Entrega UC-CV-03](entrega-uc-cv-03.md) | Estatus, consulta por VIN y placa, relaciones, permisos y migración V7. |
-| [Pruebas funcionales con datos ficticios](PRUEBAS-DATOS-FICTICIOS.md) | Recorridos por rol y registro de pruebas automáticas y manuales pendientes. |
-| [Frontend](FRONTEND.md) · [Backend](BACKEND.md) | Arquitectura, contratos y seguridad de cada capa. |
+| [Pruebas funcionales con datos ficticios](PRUEBAS-DATOS-FICTICIOS.md) | Demostración aislada de cinco roles y resultados reales: 56 backend, 23 frontend y comprobaciones finales focalizadas. |
+| [Frontend](FRONTEND.md) · [Backend](BACKEND.md) | Auditorías históricas de arquitectura; consultar el estado V10 para los flujos incorporados después. |
 | [Entrega UC-CV-02 en tablas](entrega-uc-cv-02.md) | Funciones, archivos, pruebas ejecutadas, operación y límites comprobados. |
 | [Administración de clientes y talleres](administracion-clientes-talleres.md) | Contratos, permisos, formatos, migración V6 y verificaciones del incremento. |
-| [Estado del proyecto](estado-del-proyecto.md) | Reporte de avance por entregable, evidencia, pendientes y diagramas actuales. |
+| [Estado del proyecto](estado-del-proyecto.md) | Estado actual V10: recepción, permisos, diagnóstico, cotización/IVA, PDF, evidencias y límites. |
 | [Direcciones por código postal](direcciones-codigo-postal.md) | Autollenado, catálogo SEPOMEX, API interna y mantenimiento. |
 | [Modelo de datos](modelo.md) | Entidades, relaciones y reglas de integridad de inventario, pagos y reportes. |
 | [Fase 2 — TallerMeco](FASE%202%20%E2%80%94%20TallerMeco.md) | Alcance, requisitos y decisiones de la fase de autenticación y clientes. Su lista de avance inicial se conserva como antecedente; el estado actual está en el reporte anterior. |
@@ -31,6 +31,6 @@ Esta carpeta reúne el estado vigente del trabajo, las decisiones del modelo y e
 
 Los HTML incluyen el diagrama y sus tablas sin librerías, fuentes ni scripts externos. GitHub muestra su código; descargarlos o clonar el repo permite abrirlos directamente en el navegador. Los SVG se previsualizan en GitHub.
 
-**Revisión pendiente:** el diagrama de vehículos debe ampliar el flujo de consulta por VIN/placa para CLIENT y MECHANIC, y el de autenticación debe actualizar su descripción de esos roles y de la autorización de las consultas. El modelo de datos ya refleja `vehicle → customer → customer_workshop`; conviene aclarar que las órdenes no identifican un taller propio. El diagrama de clientes/talleres sigue describiendo las asociaciones existentes. En el diagrama de arquitectura también debe matizarse la afirmación de que ningún controlador contiene SQL: los controladores de identidad e inventario sí realizan consultas. Los diagramas HTML/SVG no se regeneraron en esta actualización; el contrato actual está en [UC-CV-03](entrega-uc-cv-03.md#consulta-de-vehículos-por-vin-y-placa).
+**Límite de estos diagramas:** son antecedentes V7 y no se regeneraron para V8–V10. Las órdenes nuevas sí tienen taller propio y folio; existen SERVICE_ADVISOR, capacidad de diagnóstico, fotografías, entrega interna y cotizaciones. El modelo vigente está en [modelo de datos](modelo.md) y los permisos en el [README](../README.md#cinco-roles-y-alcance). Algunos controladores antiguos conservan SQL directo mediante `Store`.
 
 Para conocer qué está cerrado y qué falta, usa el [reporte de avance](estado-del-proyecto.md). Para instrucciones de arranque, revisa el [README principal](../README.md).

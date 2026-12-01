@@ -1,5 +1,7 @@
 # Frontend de TallerMeco
 
+> Auditoría histórica anterior a la entrega de reparación/cotización. Para roles, recepción, diagnóstico, IVA, PDF y validaciones actuales consultar [estado V10](estado-del-proyecto.md) y [registro de pruebas](PRUEBAS-DATOS-FICTICIOS.md#registro-de-validaciones). Los pendientes de esta auditoría no equivalen al estado actual.
+
 Auditoría del 3 de noviembre de 2026. Base Git inspeccionada: `0b0536b`. Las verificaciones de esta auditoría son históricas y no certifican un despliegue. La consulta de vehículos incorporada posteriormente se describe en [UC-CV-03](entrega-uc-cv-03.md#consulta-de-vehículos-por-vin-y-placa) y su evidencia, incluida la prueba manual comunicada por el usuario, en [pruebas funcionales](PRUEBAS-DATOS-FICTICIOS.md#registro-de-validaciones). La revisión de seguridad está en [Auditoría del orquestador](AUDITORIA-ORQUESTADOR.md); el contrato servidor en [Backend](BACKEND.md).
 
 ## Arquitectura y dependencias

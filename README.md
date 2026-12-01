@@ -1,142 +1,72 @@
 # TallerMeco
 
-**Sistema web para administrar la operación de un taller mecánico.**
+Sistema escolar de gestión de talleres mecánicos: clientes, vehículos y órdenes desde recepción hasta entrega, diagnóstico y cotización comercial.
 
-La aplicación combina una interfaz Vue con una API Spring Boot y una base de datos MariaDB. Este repositorio contiene el código, las migraciones, scripts de operación y documentación de diseño.
+**Entrega académica actualizada al 1 de diciembre de 2026, integrada en `main`.** Vue 3, TypeScript y Vite; Java 21, Spring Boot/Security, JDBC, MariaDB y Flyway V1–V10. [Estado y límites](docs/estado-del-proyecto.md) · [Pruebas realizadas](docs/PRUEBAS-DATOS-FICTICIOS.md#registro-de-validaciones).
 
-| Área | Tecnología |
+## Funcionalidades implementadas
+
+- Clientes y talleres: alta, ficha, edición, asociaciones, estatus, dirección SEPOMEX y fotografías de clientes/banners.
+- Vehículos: directorio paginado por taller, consulta por VIN o placas, VIN único y estado `inService` derivado de órdenes abiertas. Las placas pueden repetirse entre vehículos.
+- Órdenes vinculadas persistentemente a taller, cliente y vehículo; filtros e historial por esos recursos. Folios automáticos, únicos e inmutables, como `TM-001-2026-000001`, con consecutivo anual por taller protegido bajo concurrencia.
+- Recepción en cinco secciones: cliente/vehículo; inventario y condiciones; servicio solicitado; evidencia fotográfica; control de recepción. Incluye kilometraje, placas del vehículo, tipo, gato, refacción y desperfectos sí/no con descripción. El receptor y la entrada se registran automáticamente; la salida efectiva se registra al entregar al cliente, independientemente de la entrega interna.
+- Fotos PNG/JPEG con validación de contenido y acceso autorizado; el formulario permite adjuntarlas durante el registro inicial. Solo ADMIN puede editar posteriormente los datos de ingreso.
+- Responsable habilitado para diagnóstico, asignación dentro del taller, entrega interna y confirmación del técnico; diagnóstico privado separado del resumen comercial visible al cliente.
+- Cotizaciones con partidas de refacción, mano de obra u otros conceptos; cantidad, precio, subtotal, IVA, total MXN y vigencia. Borrador editable y emisión inmutable con instantánea comercial, incluido el correo del cliente.
+- PDF comercial con identidad del taller, fechas en español, tabla con encabezados repetidos, totales, condiciones, paginación y bloque unido de autorización y firmas físicas. Una cotización breve cabe en una hoja; las extensas continúan en varias.
+- Trabajos, inventario, consumos/devoluciones, pagos/reembolsos, cancelación, historial y auditoría conservados.
+
+## Cinco roles y alcance
+
+| Rol | Capacidades principales |
 |---|---|
-| Interfaz | Vue 3 · TypeScript · Vite · Tailwind CSS |
-| API y reglas de negocio | Java 21 · Spring Boot · Spring Security |
-| Persistencia | MariaDB · Spring JDBC · Flyway |
-| Entorno local documentado | NixOS/Linux · Podman |
+| `ADMIN` | Administración global, edición de ingreso, personal/capacidad de diagnóstico, órdenes y cotizaciones. |
+| `RECEPTIONIST` | Registra y consulta órdenes de talleres autorizados y fotos iniciales; asigna responsables, registra entrega interna y elabora/emite cotizaciones. No edita datos de ingreso después de guardar. |
+| `SERVICE_ADVISOR` | Consulta órdenes de talleres autorizados; asigna responsables y registra entrega interna. No elabora cotizaciones ni edita ingreso. |
+| `MECHANIC` | Consulta órdenes asignadas dentro de sus talleres y registra trabajos. Con capacidad explícita de diagnóstico, el responsable confirma recepción y diagnostica; los técnicos habilitados y asignados pueden elaborar/emitir cotizaciones. |
+| `CLIENT` | Solo sus vehículos, órdenes, fotos, datos de ingreso, resumen comercial y cotizaciones emitidas. Sin diagnóstico interno ni borradores. |
 
-> **Progreso:** consulta [el estado del proyecto](docs/estado-del-proyecto.md) para ver los entregables, su estado y la evidencia en el código. El estado describe lo implementado en el repositorio; no representa una certificación de producción.
+Los permisos efectivos se comprueban en backend. Se mantienen sesiones, CSRF, auditoría y aislamiento por taller; la interfaz acompaña esos controles.
 
-## Avance del proyecto
+## Ejecución local en camerabox
 
-| Módulo / entregable | Estado | Evidencia y siguiente hito |
-|---|---|---|
-| Inicio de sesión, sesiones y roles | ✅ Implementado | [Seguridad](backend/src/main/java/mx/tallermeco/config/SecurityConfig.java) · Mantener pruebas de permisos al ampliar flujos. |
-| Gestión de clientes | ✅ Implementado | [Módulo de clientes](backend/src/main/java/mx/tallermeco/customer/) · Alta, ficha, edición, suspensión/reactivación, asociaciones, aislamiento por taller y páginas de 10. |
-| Dirección por código postal | ✅ Implementado | [Autollenado postal](docs/direcciones-codigo-postal.md) · Estado, municipio y selección de colonia; consulta local sin API de pago. |
-| Administración de talleres | ✅ Implementado y probado | [Gestión de talleres](backend/src/main/java/mx/tallermeco/workshop/management/) · Alta, edición, banner y alcance de recepción. |
-| Vehículos y órdenes | 🟡 Base funcional | [API del taller](backend/src/main/java/mx/tallermeco/workshop/) · Completar y validar el recorrido hasta la entrega. |
-| Inventario, pagos y reportes | 🟡 Base funcional | [Inventario](backend/src/main/java/mx/tallermeco/inventory/) · Validar los recorridos integrales con datos controlados. |
-| Pruebas automatizadas | 🟡 41 pruebas Maven aprobadas en una ejecución aislada anterior | [Evidencia y pendientes manuales](docs/PRUEBAS-DATOS-FICTICIOS.md#registro-de-validaciones) · No se repitieron para esta actualización documental. |
-| Alta desde cero de la base | 🟡 Procedimiento incompleto | [Detalle y pendiente](docs/estado-del-proyecto.md#resumen-de-avance) · Registrar el baseline de Flyway en el proceso inicial. |
-
-Consulta el [reporte detallado de avance](docs/estado-del-proyecto.md) para ver criterios, evidencias enlazadas, próximos pasos y diagramas. La [entrega UC-CV-02](docs/entrega-uc-cv-02.md) distingue pruebas ejecutadas y flujos legacy pendientes.
-
-## Qué incluye
-
-- Inicio de sesión con sesión de servidor, roles y protección CSRF.
-- Registro, consulta, edición y fotografía de clientes.
-- Autollenado de direcciones mexicanas por código postal, con catálogo local SEPOMEX.
-- Asociación de clientes con talleres y datos de empresa.
-- API y vistas para vehículos, órdenes de servicio, inventario y reportes.
-- Registro de pagos, movimientos de inventario, auditoría e historial.
-- Migraciones de base de datos versionadas y pruebas automatizadas para áreas de autenticación y clientes.
-
-## Arquitectura
-
-```mermaid
-flowchart LR
-    U[Personal del taller] --> V[Interfaz Vue]
-    V --> F[Cliente API y facades de módulo]
-    F --> S[API REST Spring Boot]
-    S --> SEC[Sesión, CSRF y autorización]
-    SEC --> B[Servicios de negocio]
-    B --> P[Repositorios, JDBC y Store]
-    P --> DB[(MariaDB)]
-    M[Flyway] --> DB
-```
-
-El módulo de clientes muestra la separación **vista → componente → facade/API** en el frontend y **controller → service → repository → base de datos** en el backend. Otros módulos conservan acceso JDBC mediante `Store`; la tabla de progreso explica el alcance por área.
-
-## Arranque en el entorno local preparado
-
-Los scripts están preparados para el entorno Linux de Camerabox, que ya cuenta con dependencias locales de Maven y Vue, Podman y configuración privada en `.env`. Se requieren Java 21, Node.js/npm y Podman Compose.
-
-Para iniciar el entorno preparado:
+Requiere el entorno ya preparado: Java 21, Node.js/npm, Podman Compose, Maven en `.local/`, dependencias frontend y `.env` privado.
 
 ```sh
 ./scripts/app-start.sh
+# Tras la primera actualización del esquema, aplicar permisos de las tablas nuevas:
+python3 scripts/db-grants-p2.py
 ```
 
-El script inicia MariaDB, compila la interfaz, aplica las migraciones pendientes de Flyway y levanta Spring Boot. Abre [http://127.0.0.1:8080/#/login](http://127.0.0.1:8080/#/login).
+Abrir **[http://127.0.0.1:8080/#/login](http://127.0.0.1:8080/#/login)**. La instalación habitual usa `tallermeco-db`, base `tallermeco` en `127.0.0.1:3306`, persistida en `.local/mariadb`. `cameraadmin@tallermeco.local` conserva su contraseña original; su acceso ADMIN y hash intacto fueron comprobados. `ADMIN_INITIAL_PASSWORD` solo crea el administrador cuando no existe ningún usuario; no cambia contraseñas existentes.
 
-Si la base está vacía, la cuenta administrativa se crea cuando `ADMIN_INITIAL_PASSWORD` está configurada y tiene al menos 12 caracteres. El correo inicial es `cameraadmin@tallermeco.local`; la contraseña vive únicamente en `.env`. El primer taller se registra desde **Talleres**, con ADMIN. Si no existe empresa activa, el alta crea una usando la razón social.
+Detener: `./scripts/app-stop.sh`. Respaldo: `./scripts/db-backup.sh`. No ejecutar `db-init.py` sobre la base existente. El alta manual desde cero con ese inicializador aún requiere resolver el baseline Flyway; no se presenta como instalación automática completa.
 
-### Preparar otra instalación
+Para una **demostración independiente con datos ficticios**, ejecutar `python3 scripts/fixtures-orders-isolated.py`. Imprime otra URL y credenciales temporales privadas para los cinco roles; usa una base desechable en tmpfs y no comparte cameraadmin con la instalación habitual. Ctrl-C la detiene. No utilizar sus credenciales ni su puerto para acceder a la base original.
 
-`scripts/db-init.py` crea una base nueva y aplica V1 directamente. El backend tiene `spring.flyway.baseline-on-migrate=false`; por ello, ese inicializador por sí solo no registra una línea base de Flyway. El repositorio todavía no incluye un procedimiento versionado de principio a fin para inicializar una base nueva y registrar su línea base. El [estado del proyecto](docs/estado-del-proyecto.md) marca este trabajo como pendiente para que no se confunda con el arranque del entorno ya preparado.
+## Evidencia de validación
 
-No ejecutes el inicializador contra una base existente: se detiene si detecta `tallermeco` y las modificaciones posteriores deben pasar por migraciones.
+Ejecuciones ya realizadas, sin repetir suites para esta actualización documental:
 
-## Operación local
-
-| Acción | Comando |
+| Comprobación | Resultado |
 |---|---|
-| Sincronizar acceso DB si cambió la IP del contenedor | `python scripts/db-sync-host.py` y, después de V7, `python scripts/db-grants-p2.py` |
-| Comprobar MariaDB y la respuesta CSRF | `./scripts/db-check.sh` y `curl --fail http://127.0.0.1:8080/api/auth/csrf` |
-| Guardar un respaldo SQL | `./scripts/db-backup.sh` |
-| Detener la aplicación | `./scripts/app-stop.sh` |
-| Detener MariaDB | `./scripts/db-stop.sh` |
+| Suite backend aislada previa al último ajuste de recepción | 56 aprobadas; 0 fallos, errores u omitidas. |
+| Pruebas Node frontend | 23 aprobadas; 0 fallos. |
+| Últimos campos, fotos iniciales, permisos de edición y salida efectiva | 3 pruebas de integración focalizadas aprobadas. |
+| PDF breve y multipágina | Prueba focalizada aprobada; documento breve de una página y caso extenso de ocho, con firmas unidas y revisión visual. |
+| Compilaciones y recorrido | Frontend/backend compilados; recorrido por recepción, técnico y emisión/descarga comprobado. Acceso original cameraadmin y migraciones V8–V10 verificados en la instalación habitual. |
 
-La base persistente se guarda en `.local/mariadb`, y los respaldos SQL en `backups/`. Ambos directorios están excluidos de Git. El archivo `.env` también está excluido; nunca publiques credenciales ni respaldos.
+Los conteos corresponden a ejecuciones diferentes: no representan una suite completa nueva después del último ajuste. [Detalle y reproducción](docs/PRUEBAS-DATOS-FICTICIOS.md).
 
-## Desarrollo y verificación
+## Límites actuales
 
-Desde la raíz del repositorio:
+No incluye facturación fiscal, firma electrónica, cambio automático de estado por firma física ni envío automático de cotizaciones por correo. Los descuentos y la política contable de costeo no están definidos. Las órdenes históricas sin taller inequívoco se conservan sin atribuciones inventadas y solo son accesibles a ADMIN. No se afirma preparación para producción.
 
-```sh
-npm --prefix frontend ci
-npm --prefix frontend run build
-node --test tests/auth-frontend.mjs tests/customer-validation.mjs
-./scripts/test-auth-backend.sh
-```
+## Documentación
 
-El script backend crea dos esquemas y usuarios temporales en MariaDB para integración y compatibilidad V5→V6→V7, ejecuta Maven y los elimina al finalizar. No reinicia la base real. El 5 de octubre de 2026 pasaron 30 pruebas backend y 14 frontend; también se compiló frontend/backend y se recorrieron los formularios en un entorno aislado. Véase [administración de clientes y talleres](docs/administracion-clientes-talleres.md).
+- [Estado actual y evidencia en el código](docs/estado-del-proyecto.md).
+- [Pruebas y demostración local](docs/PRUEBAS-DATOS-FICTICIOS.md).
+- [Modelo de datos y reglas V1–V10](docs/modelo.md).
+- [Índice de documentación y antecedentes](docs/README.md). Los documentos de V6/V7 y diagramas anteriores se identifican como históricos; no sustituyen el estado actual.
 
-## Datos y reglas importantes
-
-- Las migraciones están en `backend/src/main/resources/db/migration/`. V1 crea el esquema; V2–V5 amplían movimientos, roles, clientes/talleres y perfil; V6 agrega identidad, reservas únicas de contactos, talleres y alcance de recepción.
-- Las cantidades de movimientos de inventario tienen signo; los consumos y las devoluciones conservan sus costos y precios históricos.
-- Pagos, movimientos de inventario, auditoría e historial son registros históricos protegidos contra cambios directos.
-- El sistema no almacena datos de tarjetas.
-- El modelo no define aún impuestos, descuentos ni una política de costeo. Véase [modelo de datos](docs/modelo.md).
-
-## Mapa de documentación
-
-- [Índice de documentación](docs/README.md)
-- [Entrega UC-CV-02 en tablas](docs/entrega-uc-cv-02.md)
-- [Diagramas HTML y SVG](docs/README.md#diagramas-técnicos)
-- [Administración de clientes y talleres](docs/administracion-clientes-talleres.md)
-- [Consulta de vehículos por VIN o placa](docs/entrega-uc-cv-03.md#consulta-de-vehículos-por-vin-y-placa)
-- [Pruebas funcionales con datos ficticios](docs/PRUEBAS-DATOS-FICTICIOS.md)
-- [Frontend](docs/FRONTEND.md) · [Backend](docs/BACKEND.md)
-- [Estado y progreso](docs/estado-del-proyecto.md)
-- [Modelo de datos y reglas](docs/modelo.md)
-- [Alcance de Fase 2](docs/FASE%202%20%E2%80%94%20TallerMeco.md)
-- [Modelo de clientes y talleres](docs/Astra%20%E2%80%94%20P2-02%20Modelo%20de%20clientes%20y%20talleres.md)
-- [Diagramas del sistema](docs/diagrams/)
-
-## UC-CV-03 — Estatus y vehículos
-
-| Incremento | Estado |
-|---|---|
-| Clientes | Catálogo separado, suspensión/reactivación auditada, filtro por estatus y edición en modal |
-| Vehículos | Consulta por VIN o placa, directorio paginado por taller y consulta personal según rol; VIN único y placas potencialmente repetidas |
-| Flyway V7 | Canonicalización uppercase CURP/RFC; active → status_id; conservación de datos e historial |
-| Documentación | [Entrega UC-CV-03](docs/entrega-uc-cv-03.md); [diagramas V7 y revisión pendiente](docs/README.md#diagramas-técnicos) |
-
-La consulta reutiliza la relación vehículo → cliente → taller: un cliente puede estar vinculado a varios talleres. Consulta [funcionamiento y permisos](docs/entrega-uc-cv-03.md#consulta-de-vehículos-por-vin-y-placa) y [estado de pruebas](docs/PRUEBAS-DATOS-FICTICIOS.md#registro-de-validaciones); quedan comprobaciones manuales pendientes.
-
-## Entrega académica: flujo de reparación y cotización
-
-En camerabox, ejecuta `python3 scripts/fixtures-orders-isolated.py` para iniciar la demostración local aislada. El proceso imprime la URL y la ruta privada de las credenciales temporales. Incluye recepción, asesor, técnico de diagnóstico, cliente y administración; conserva la base original y usa únicamente datos ficticios. Detener con Ctrl-C elimina su contenedor desechable.
-
-El flujo permite editar el ingreso, adjuntar evidencia, asignar y entregar internamente, confirmar recepción, registrar diagnóstico privado y resumen comercial, elaborar cotizaciones con IVA, emitirlas de forma inmutable y descargar PDF con autorización para firma física. El correo del cliente queda conservado en la instantánea comercial; no se envía correo automáticamente.
-
-Comprobación focalizada del PDF: `.local/apache-maven-3.9.11/bin/mvn -o -B -f backend/pom.xml -Dtest=QuotationPdfTest test`. Los PDF de revisión se generan en `backend/target/pdf-qa/`, fuera de Git.
+Credenciales, `.env`, bases de datos, respaldos y fotografías privadas están excluidos de Git. La entrega se ejecuta localmente en camerabox; no requiere desplegar en cameraserver.

@@ -1,5 +1,7 @@
 # Backend de TallerMeco
 
+> Auditoría histórica anterior a la entrega de reparación/cotización. Para roles, recepción, diagnóstico, IVA, PDF y validaciones actuales consultar [estado V10](estado-del-proyecto.md) y [registro de pruebas](PRUEBAS-DATOS-FICTICIOS.md#registro-de-validaciones). Los pendientes de esta auditoría no equivalen al estado actual.
+
 Auditoría del 3 de noviembre de 2026, base Git `0b0536b`. Complementa [Frontend](FRONTEND.md) y [Auditoría del orquestador](AUDITORIA-ORQUESTADOR.md). En la auditoría inicial no se ejecutaron pruebas contra MariaDB ni migraciones; la [guía de pruebas](PRUEBAS-DATOS-FICTICIOS.md#registro-de-validaciones) recoge la ejecución aislada posterior y las verificaciones manuales pendientes.
 
 ## Plataforma y arquitectura real
