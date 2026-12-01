@@ -14,7 +14,7 @@ public class InventoryService {
   workshop.staff();Store.require(Set.of("RECEIPT","CONSUMPTION","RETURN","ADJUSTMENT").contains(kind),"Movimiento inválido");
   Store.require(quantity.signum()!=0,"Cantidad inválida");
   if(Set.of("RECEIPT","ADJUSTMENT").contains(kind)){actor.admin();Store.require(orderId==null,"Este movimiento no lleva orden");}
-  else {Store.require(orderId!=null,"Selecciona una orden");var o=workshop.order(orderId,true);workshop.writable(o);if(kind.equals("CONSUMPTION"))Store.require(o.get("status").equals("IN_PROGRESS"),"La orden debe estar autorizada y en reparación");}
+  else {Store.require(orderId!=null,"Selecciona una orden");var o=workshop.operationalOrder(orderId);workshop.writable(o);if(kind.equals("CONSUMPTION"))Store.require(o.get("status").equals("IN_PROGRESS"),"La orden debe estar autorizada y en reparación");}
   var p=db.one("SELECT * FROM part WHERE id=? AND active=true FOR UPDATE",partId);
   BigDecimal cost=WorkshopService.money(p.get("reference_cost")),price=WorkshopService.money(p.get("reference_price")),signed=quantity;
   switch(kind){

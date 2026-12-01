@@ -1,6 +1,6 @@
 # UC-CV-03 — Estatus y administración de vehículos
 
-Estado de implementación: 8 de octubre de 2026. Extiende UC-CV-02; no altera V1–V6.
+Base de la entrega: 8 de octubre de 2026. Extiende UC-CV-02; no altera V1–V6. La sección de consulta por VIN y placa refleja la implementación posterior; sus pruebas y pendientes se registran en la [guía de pruebas funcionales](PRUEBAS-DATOS-FICTICIOS.md).
 
 ## Implementación y contratos
 
@@ -26,6 +26,25 @@ Estado de implementación: 8 de octubre de 2026. Extiende UC-CV-02; no altera V1
 | Seguridad | Sesiones, CSRF, CSP, invalidación de credenciales/roles conservadas | Catálogos mutables ADMIN; módulos administrativos ADMIN/RECEPTIONIST |
 | Auditoría | Cambios de estatus, altas/ediciones de vehículos y CRUD de ambos catálogos | Eventos transaccionales, sin secretos ni payload personal completo |
 
+## Consulta de vehículos por VIN y placa
+
+La opción **Vehículos** de la navegación abre el directorio administrativo para ADMIN y RECEPTIONIST. Se selecciona un taller autorizado y se escribe el VIN, la placa o un fragmento en **Buscar**; también se admiten marca y modelo. El listado muestra vehículo, VIN, placa y propietario. **Ver ficha** presenta más datos y el taller seleccionado, que es un taller vinculado al propietario. Los resultados están paginados, hasta diez por página, y pueden filtrarse por estatus.
+
+Para CLIENT y MECHANIC, **Vehículos** conduce a la vista personal, titulada **Mis vehículos** o **Vehículos asignados**, respectivamente. El campo **Buscar por VIN o placa** filtra los resultados autorizados. La vista muestra datos del vehículo y propietario; al cliente también le muestra los talleres activos vinculados a su cuenta. La consulta personal conserva un máximo de 500 resultados después de aplicar el filtro.
+
+| Actor | Consulta permitida | Límite de acceso |
+| --- | --- | --- |
+| ADMIN | Directorio y ficha en el taller seleccionado | El cliente propietario debe tener una asociación activa con ese taller; el taller debe ser accesible y activo para el directorio |
+| RECEPTIONIST | Directorio y ficha en el taller seleccionado | Además necesita una asignación `user_workshop` activa a ese taller; no puede consultar otros talleres por cambiar el identificador |
+| CLIENT | Sus vehículos en la vista personal | El servidor deriva el cliente de la sesión; no accede al directorio administrativo |
+| MECHANIC | Vehículos con al menos una orden que tenga asignada | El servidor filtra por empleado asignado; no accede al directorio administrativo |
+
+El servidor compara VIN y placa sin distinguir mayúsculas de minúsculas, tanto en el directorio como en la consulta personal. Al registrar o editar se normalizan a mayúsculas; la placa también pierde espacios. La consulta acepta coincidencias parciales y no elimina automáticamente los espacios internos de lo buscado. El VIN es único cuando está informado; algunas fichas históricas pueden tenerlo vacío. La placa **no es única**, por lo que una búsqueda puede devolver varios vehículos y es necesario comprobar VIN y propietario antes de identificarlos.
+
+La relación real es `vehicle.customer_id → customer → customer_workshop → workshop`: un cliente puede tener varios vehículos y vínculos activos con varios talleres. El mismo vehículo puede aparecer en más de un directorio autorizado sin ser un duplicado. No existe una tabla `vehicle_workshop`; las órdenes tampoco registran un taller concreto. Por ello no se puede deducir con certeza el taller de una orden o de la asignación del mecánico. La interfaz no presenta esa relación como si existiera.
+
+Evidencia: [VehicleRepository.java](../backend/src/main/java/mx/tallermeco/vehicle/VehicleRepository.java), [VehicleService.java](../backend/src/main/java/mx/tallermeco/vehicle/VehicleService.java), [directorio administrativo](../frontend/src/modules/vehicles/views/VehicleListView.vue) y [vista personal](../frontend/src/modules/vehicles/views/PersonalVehicleView.vue). Las restricciones del router son complementarias a la autorización del servidor.
+
 ## Validaciones automotrices
 
 | Campo | Captura / pegado / envío | Backend y persistencia |
@@ -50,7 +69,7 @@ Estado de implementación: 8 de octubre de 2026. Extiende UC-CV-02; no altera V1
 | API incompatible anterior | Estatus booleano pasa a statusId+version; vehículos administrativos pasan a contrato paginado; consulta propia pasa a /self/vehicles. Vue y órdenes actualizados juntos |
 | Infraestructura | Misma MariaDB, sesiones y JDBC; sin JWT/JPA, servicios externos ni tablas vehicle_workshop |
 
-## Verificación
+## Verificación histórica de la entrega V7
 
 | Verificación | Evidencia y resultado |
 |---|---|
@@ -70,7 +89,7 @@ Estado de implementación: 8 de octubre de 2026. Extiende UC-CV-02; no altera V1
 | Arranque | `./scripts/app-start.sh`; Flyway aplica V7 al iniciar. Tras migrar, `python scripts/db-grants-p2.py` aplica permisos runtime de catálogo |
 | Integración aislada | `python scripts/test-customer-admin.py`; crea y retira esquemas/usuarios temporales, sin reset de DB real |
 | UI aislada | Build frontend + Maven package; `python scripts/test-customer-admin.py --preview`; Ctrl-C retira esquema/usuarios/imágenes temporales |
-| Frontend tests | `node --test tests/customer-validation.mjs tests/customer-presentation.mjs tests/vehicle-status-validation.mjs` |
+| Frontend tests | `node --test tests/customer-validation.mjs tests/vehicle-status-validation.mjs tests/vehicle-lookup.mjs` |
 | Diagramas | Seis HTML/SVG en `docs/diagrams`; regenerar con `python scripts/generate-diagrams.py` |
 | Legacy | Consultas propias CLIENT/MECHANIC conservan límite anterior 500; paginación administrativa siempre server-side ≤10 |
 | Datos previos incompletos | Se muestran como no registrados; formulario obliga completarlos al editar. No se fabrica información histórica |

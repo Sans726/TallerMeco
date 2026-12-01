@@ -70,7 +70,7 @@ export async function logout() {
 export const money=(v:unknown)=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(Number(v||0))
 export const date=(v:unknown)=>v?new Date(String(v).replace(' ','T')+(String(v).includes('Z')||String(v).includes('+')?'':'Z')).toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'}):'—'
 export const statuses:Record<string,string>={RECEIVED:'Recibido',DIAGNOSIS:'En diagnóstico',AWAITING_APPROVAL:'Por autorizar',IN_PROGRESS:'En reparación',READY:'Listo para entrega',DELIVERED:'Entregado',CANCELLED:'Cancelado',PENDING:'Pendiente',DONE:'Terminado'}
-export const roles:Record<string,string>={ADMIN:'Administración',RECEPTIONIST:'Recepción',MECHANIC:'Mecánico',CLIENT:'Cliente'}
+export const roles:Record<string,string>={ADMIN:'Administración',RECEPTIONIST:'Recepción',SERVICE_ADVISOR:'Asesor de servicio',MECHANIC:'Mecánico',CLIENT:'Cliente'}
 export const alert=reactive({message:'',type:'success'})
 let timer:ReturnType<typeof setTimeout>
 export function notify(message:string,type='success'){alert.message=message;alert.type=type;clearTimeout(timer);timer=setTimeout(()=>alert.message='',6000)}

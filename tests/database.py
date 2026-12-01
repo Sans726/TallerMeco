@@ -24,7 +24,12 @@ try:
     customer = c.lastrowid
     c.execute("INSERT INTO vehicle(customer_id,make,model) VALUES (%s,'Test','Test')", (customer,))
     vehicle = c.lastrowid
-    c.execute("INSERT INTO service_order(vehicle_id,customer_id,complaint,created_by) VALUES (%s,%s,'Test',%s)", (vehicle,customer,actor))
+    c.execute("INSERT INTO company(name) VALUES ('Test')")
+    company = c.lastrowid
+    c.execute("INSERT INTO workshop(company_id,name) VALUES (%s,'Test')", (company,))
+    workshop = c.lastrowid
+    folio = f'TM-{workshop:03d}-2026-000001'
+    c.execute("INSERT INTO service_order(workshop_id,folio,vehicle_id,customer_id,complaint,created_by) VALUES (%s,%s,%s,%s,'Test',%s)", (workshop,folio,vehicle,customer,actor))
     order = c.lastrowid
     c.execute("INSERT INTO part(sku,name) VALUES ('TEST-PART','Test')")
     part = c.lastrowid

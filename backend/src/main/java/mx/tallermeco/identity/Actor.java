@@ -16,7 +16,7 @@ public class Actor {
  public long employee(){return Store.number(db.one("SELECT id FROM employee WHERE user_id=? AND active=true",id()).get("id"));}
  public Map<String,Object> profile(){
   var u=new LinkedHashMap<>(user()); u.remove("version");
-  var roles=List.of("ADMIN","RECEPTIONIST","MECHANIC","CLIENT").stream().filter(this::is).toList();
+  var roles=List.of("ADMIN","RECEPTIONIST","SERVICE_ADVISOR","MECHANIC","CLIENT").stream().filter(this::is).toList();
   if(roles.isEmpty())throw new AccessDeniedException("La cuenta no tiene un rol admitido");
   u.put("role",roles.getFirst());
   u.put("roles",roles);

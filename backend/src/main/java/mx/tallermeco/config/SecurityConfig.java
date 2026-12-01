@@ -46,15 +46,16 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/forgot", "/api/auth/reset").permitAll()
                 .requestMatchers("/api/auth/me", "/api/account", "/api/account/**")
-                    .hasAnyRole("ADMIN", "RECEPTIONIST", "MECHANIC", "CLIENT")
+                    .hasAnyRole("ADMIN", "RECEPTIONIST", "SERVICE_ADVISOR", "MECHANIC", "CLIENT")
                 .requestMatchers("/api/employees", "/api/employees/**", "/api/reports", "/api/audit").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/addresses/postal-codes/**").hasAnyRole("ADMIN", "RECEPTIONIST")
                 .requestMatchers(HttpMethod.GET,"/api/statuses/**").hasAnyRole("ADMIN", "RECEPTIONIST")
                 .requestMatchers("/api/statuses/**").hasRole("ADMIN")
                 .requestMatchers("/api/vehicles", "/api/vehicles/**").hasAnyRole("ADMIN", "RECEPTIONIST")
                 .requestMatchers("/api/customers", "/api/customers/**").hasAnyRole("ADMIN", "RECEPTIONIST")
-                .requestMatchers(HttpMethod.GET, "/api/workshops", "/api/workshops/**").hasAnyRole("ADMIN", "RECEPTIONIST")
+                .requestMatchers(HttpMethod.GET, "/api/workshops", "/api/workshops/**").hasAnyRole("ADMIN", "RECEPTIONIST", "SERVICE_ADVISOR", "MECHANIC")
                 .requestMatchers("/api/workshops", "/api/workshops/**").hasRole("ADMIN")
+                .requestMatchers("/api/orders", "/api/orders/**").hasAnyRole("ADMIN", "RECEPTIONIST", "SERVICE_ADVISOR", "MECHANIC", "CLIENT")
                 // Customer and workshop scope checks are enforced again in services.
                 .requestMatchers("/api/**").hasAnyRole("ADMIN", "MECHANIC", "CLIENT")
                 .anyRequest().permitAll())
@@ -78,7 +79,7 @@ public class SecurityConfig {
             .exceptionHandling(e -> e
                 .authenticationEntryPoint((request, response, error) -> json(response, 401, "{\"message\":\"Inicia sesión para continuar\"}"))
                 .accessDeniedHandler((request, response, error) -> json(response, 403, "{\"message\":\"Operación no permitida. Actualiza la página e intenta de nuevo.\"}")))
-            .headers(h -> h.contentSecurityPolicy(c -> c.policyDirectives("default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")))
+            .headers(h -> h.contentSecurityPolicy(c -> c.policyDirectives("default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")))
             .addFilterBefore(new GuardFilter(db), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

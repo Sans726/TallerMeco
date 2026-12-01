@@ -32,7 +32,8 @@ router.beforeEach(async to=>{if(!loaded){try{session.user=await api('/auth/me')}
  const publicRoute=['/login','/register','/forgot','/reset'].includes(to.path)
  if(!publicRoute&&!session.user)return '/login'
  if(session.user&&to.path==='/login')return session.user.role==='RECEPTIONIST'?'/customers':'/'
- if(session.user?.role==='RECEPTIONIST'&&!publicRoute&&to.path!=='/account'&&!to.path.startsWith('/customers')&&to.path!=='/vehicles')return '/customers'
+ if(session.user?.role==='RECEPTIONIST'&&!publicRoute&&to.path!=='/account'&&!to.path.startsWith('/customers')&&to.path!=='/vehicles'&&!to.path.startsWith('/orders'))return '/customers'
+ if(session.user?.role==='SERVICE_ADVISOR'&&!publicRoute&&to.path!=='/account'&&!to.path.startsWith('/orders'))return '/orders'
  if(to.path.startsWith('/customers')&&!['ADMIN','RECEPTIONIST'].includes(session.user?.role))return '/'
  if(session.user?.role!=='ADMIN'&&['/employees','/reports','/audit','/workshops','/statuses'].includes(to.path))return '/'
  if(session.user?.role==='CLIENT'&&to.path==='/inventory')return '/'

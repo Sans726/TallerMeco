@@ -52,10 +52,16 @@ public class IdentityService {
   audit.record(id,"PASSWORD_RESET","user",id,Map.of());
  }
  @Transactional public long staff(String email,String password,String name,String role,long actor){
-  Store.require(Set.of("ADMIN","RECEPTIONIST","MECHANIC").contains(role),"Rol inválido");
+  Store.require(Set.of("ADMIN","RECEPTIONIST","SERVICE_ADVISOR","MECHANIC").contains(role),"Rol inválido");
   long id=db.id("INSERT INTO app_user(email,password_hash) VALUES (?,?)",email.trim().toLowerCase(Locale.ROOT),encoder.encode(password));
-  db.update("INSERT INTO user_role VALUES (?,?)",id,role);db.update("INSERT INTO employee(user_id,full_name,job_title) VALUES (?,?,?)",id,name,switch(role){case "ADMIN"->"Administración";case "RECEPTIONIST"->"Recepción";default->"Mecánica";});
+  db.update("INSERT INTO user_role VALUES (?,?)",id,role);db.update("INSERT INTO employee(user_id,full_name,job_title) VALUES (?,?,?)",id,name,switch(role){case "ADMIN"->"Administración";case "RECEPTIONIST"->"Recepción";case "SERVICE_ADVISOR"->"Asesoría de servicio";default->"Mecánica";});
   audit.record(actor==0?id:actor,"STAFF_CREATED","user",id,Map.of("role",role));return id;
+ }
+ @Transactional public void diagnosisCapability(long userId,boolean enabled,long actor){
+  var employee=db.one("SELECT id FROM employee WHERE user_id=? FOR UPDATE",userId);
+  Store.require(db.count("SELECT COUNT(*) FROM user_role WHERE user_id=? AND role_code='MECHANIC'",userId)>0,"La capacidad de diagnóstico requiere rol MECHANIC");
+  db.update("UPDATE employee SET diagnosis_enabled=? WHERE id=?",enabled,employee.get("id"));
+  audit.record(actor,"DIAGNOSIS_CAPABILITY_CHANGED","employee",Store.number(employee.get("id")),Map.of("enabled",enabled));
  }
  @Transactional public void staffAccess(long userId,boolean enabled,long actor){
   Store.require(userId!=actor,"No puedes desactivar tu propio acceso");

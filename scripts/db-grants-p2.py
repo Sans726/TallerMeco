@@ -10,6 +10,10 @@ for raw_host in hosts:
         statements.append(f"GRANT {privileges} ON tallermeco.{table} TO 'taller_app'@'{host}';")
     for table in ('customer_status','vehicle_status'):
         statements.append(f"GRANT SELECT,INSERT,UPDATE,DELETE ON tallermeco.{table} TO 'taller_app'@'{host}';")
+    statements.append(f"GRANT SELECT,INSERT,UPDATE ON tallermeco.order_folio_counter TO 'taller_app'@'{host}';")
+    for table in ('order_photo','order_event','quotation','quotation_item'):
+        privileges='SELECT,INSERT,UPDATE,DELETE' if table=='quotation_item' else 'SELECT,INSERT,UPDATE' if table=='quotation' else 'SELECT,INSERT'
+        statements.append(f"GRANT {privileges} ON tallermeco.{table} TO 'taller_app'@'{host}';")
     # Registry is maintained by definer triggers; the runtime cannot alter uniqueness reservations.
     statements.append(f"GRANT SELECT ON tallermeco.customer_contact TO 'taller_app'@'{host}';")
 subprocess.run(['podman','exec','-i','tallermeco-db','mariadb','--no-defaults','--user=root'],input=('\n'.join(statements)+'\n').encode(),check=True)

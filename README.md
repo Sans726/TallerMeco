@@ -23,7 +23,7 @@ La aplicación combina una interfaz Vue con una API Spring Boot y una base de da
 | Administración de talleres | ✅ Implementado y probado | [Gestión de talleres](backend/src/main/java/mx/tallermeco/workshop/management/) · Alta, edición, banner y alcance de recepción. |
 | Vehículos y órdenes | 🟡 Base funcional | [API del taller](backend/src/main/java/mx/tallermeco/workshop/) · Completar y validar el recorrido hasta la entrega. |
 | Inventario, pagos y reportes | 🟡 Base funcional | [Inventario](backend/src/main/java/mx/tallermeco/inventory/) · Validar los recorridos integrales con datos controlados. |
-| Pruebas automatizadas | 🟡 Hay suites; no verificadas en esta actualización | [Pruebas disponibles](backend/src/test/) · Ejecutar y registrar resultado antes de la siguiente entrega. |
+| Pruebas automatizadas | 🟡 41 pruebas Maven aprobadas en una ejecución aislada anterior | [Evidencia y pendientes manuales](docs/PRUEBAS-DATOS-FICTICIOS.md#registro-de-validaciones) · No se repitieron para esta actualización documental. |
 | Alta desde cero de la base | 🟡 Procedimiento incompleto | [Detalle y pendiente](docs/estado-del-proyecto.md#resumen-de-avance) · Registrar el baseline de Flyway en el proceso inicial. |
 
 Consulta el [reporte detallado de avance](docs/estado-del-proyecto.md) para ver criterios, evidencias enlazadas, próximos pasos y diagramas. La [entrega UC-CV-02](docs/entrega-uc-cv-02.md) distingue pruebas ejecutadas y flujos legacy pendientes.
@@ -113,6 +113,9 @@ El script backend crea dos esquemas y usuarios temporales en MariaDB para integr
 - [Entrega UC-CV-02 en tablas](docs/entrega-uc-cv-02.md)
 - [Diagramas HTML y SVG](docs/README.md#diagramas-técnicos)
 - [Administración de clientes y talleres](docs/administracion-clientes-talleres.md)
+- [Consulta de vehículos por VIN o placa](docs/entrega-uc-cv-03.md#consulta-de-vehículos-por-vin-y-placa)
+- [Pruebas funcionales con datos ficticios](docs/PRUEBAS-DATOS-FICTICIOS.md)
+- [Frontend](docs/FRONTEND.md) · [Backend](docs/BACKEND.md)
 - [Estado y progreso](docs/estado-del-proyecto.md)
 - [Modelo de datos y reglas](docs/modelo.md)
 - [Alcance de Fase 2](docs/FASE%202%20%E2%80%94%20TallerMeco.md)
@@ -124,6 +127,16 @@ El script backend crea dos esquemas y usuarios temporales en MariaDB para integr
 | Incremento | Estado |
 |---|---|
 | Clientes | Catálogo separado, suspensión/reactivación auditada, filtro por estatus y edición en modal |
-| Vehículos | Directorio especializado paginado por taller, VIN único, formulario estricto y estatus propio |
+| Vehículos | Consulta por VIN o placa, directorio paginado por taller y consulta personal según rol; VIN único y placas potencialmente repetidas |
 | Flyway V7 | Canonicalización uppercase CURP/RFC; active → status_id; conservación de datos e historial |
-| Documentación vigente | [Entrega UC-CV-03](docs/entrega-uc-cv-03.md); [seis diagramas HTML/SVG](docs/README.md#diagramas-técnicos) |
+| Documentación | [Entrega UC-CV-03](docs/entrega-uc-cv-03.md); [diagramas V7 y revisión pendiente](docs/README.md#diagramas-técnicos) |
+
+La consulta reutiliza la relación vehículo → cliente → taller: un cliente puede estar vinculado a varios talleres. Consulta [funcionamiento y permisos](docs/entrega-uc-cv-03.md#consulta-de-vehículos-por-vin-y-placa) y [estado de pruebas](docs/PRUEBAS-DATOS-FICTICIOS.md#registro-de-validaciones); quedan comprobaciones manuales pendientes.
+
+## Entrega académica: flujo de reparación y cotización
+
+En camerabox, ejecuta `python3 scripts/fixtures-orders-isolated.py` para iniciar la demostración local aislada. El proceso imprime la URL y la ruta privada de las credenciales temporales. Incluye recepción, asesor, técnico de diagnóstico, cliente y administración; conserva la base original y usa únicamente datos ficticios. Detener con Ctrl-C elimina su contenedor desechable.
+
+El flujo permite editar el ingreso, adjuntar evidencia, asignar y entregar internamente, confirmar recepción, registrar diagnóstico privado y resumen comercial, elaborar cotizaciones con IVA, emitirlas de forma inmutable y descargar PDF con autorización para firma física. El correo del cliente queda conservado en la instantánea comercial; no se envía correo automáticamente.
+
+Comprobación focalizada del PDF: `.local/apache-maven-3.9.11/bin/mvn -o -B -f backend/pom.xml -Dtest=QuotationPdfTest test`. Los PDF de revisión se generan en `backend/target/pdf-qa/`, fuera de Git.

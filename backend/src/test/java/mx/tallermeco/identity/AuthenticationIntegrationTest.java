@@ -149,6 +149,7 @@ class AuthenticationIntegrationTest {
         String csp=anonymous.get("/api/auth/csrf").headers().firstValue("content-security-policy").orElse("");
         assertTrue(csp.contains("default-src 'self'"),csp);
         assertTrue(csp.contains("frame-ancestors 'none'"),csp);
+        assertTrue(csp.contains("img-src 'self' data: blob:"),csp);
     }
 
     @Test void anonymousRequestsAreUnauthorized() throws Exception {
@@ -157,7 +158,7 @@ class AuthenticationIntegrationTest {
         assertEquals(401, browser.get("/api/employees").statusCode());
     }
 
-    @ParameterizedTest @ValueSource(strings = {"ADMIN", "RECEPTIONIST", "MECHANIC", "CLIENT"})
+    @ParameterizedTest @ValueSource(strings = {"ADMIN", "RECEPTIONIST", "SERVICE_ADVISOR", "MECHANIC", "CLIENT"})
     void databaseRolesAndIdentityAreAuthoritative(String role) throws Exception {
         Account account = account(role, true);
         var browser = new Browser(); browser.csrf();
@@ -179,7 +180,7 @@ class AuthenticationIntegrationTest {
         assertEquals(role, profile.get("roles").get(0).asText());
         assertFalse(profile.has("password_hash"));
         assertEquals(role.equals("ADMIN") ? 200 : 403, browser.get("/api/employees").statusCode());
-        if (role.equals("RECEPTIONIST")) assertEquals(403, browser.get("/api/orders").statusCode());
+        if (role.equals("RECEPTIONIST")) assertEquals(200, browser.get("/api/orders").statusCode());
     }
 
     @Test void invalidCredentialsDoNotAuthenticate() throws Exception {

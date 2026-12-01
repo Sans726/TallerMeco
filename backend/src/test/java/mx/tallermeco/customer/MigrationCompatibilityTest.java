@@ -22,7 +22,7 @@ class MigrationCompatibilityTest {
    s.executeUpdate("INSERT INTO order_status_history(order_id,new_status,actor_id,reason) VALUES (1,'RECEIVED',1,'Ingreso anterior')");
    s.executeUpdate("INSERT INTO audit_event(actor_id,action,entity_type,entity_id) VALUES (1,'LEGACY_EVENT','vehicle',1)");
   }
-  var flyway=Flyway.configure().dataSource(url,user,password).load();assertEquals(1,flyway.migrate().migrationsExecuted);assertTrue(flyway.validateWithResult().validationSuccessful);
+  var flyway=Flyway.configure().dataSource(url,user,password).load();assertEquals(3,flyway.migrate().migrationsExecuted);assertTrue(flyway.validateWithResult().validationSuccessful);
   try(var c=DriverManager.getConnection(url,user,password);var s=c.createStatement()){
    try(var rs=s.executeQuery("SELECT full_name,given_name FROM customer WHERE id=1")){assertTrue(rs.next());assertEquals("maría muñoz",rs.getString(1));assertNull(rs.getString(2));}
    try(var rs=s.executeQuery("SELECT COUNT(*) FROM customer")){rs.next();assertEquals(2,rs.getInt(1));}

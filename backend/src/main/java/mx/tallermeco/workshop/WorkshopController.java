@@ -19,10 +19,11 @@ public class WorkshopController {
  public record WorkStatus(@NotBlank String status){}
  public record Price(@NotNull @DecimalMin("0") @Digits(integer=10,fraction=2) BigDecimal cost,@NotNull @DecimalMin("0") @Digits(integer=10,fraction=2) BigDecimal price){}
  public record Payment(@NotBlank String kind,@NotNull @DecimalMin("0.01") @Digits(integer=10,fraction=2) BigDecimal amount,@NotBlank String method,@Size(max=120) String reference,@NotBlank @Size(max=500) String reason,@NotBlank @Pattern(regexp="[a-fA-F0-9-]{36}") String requestKey){}
- @GetMapping("/orders") public List<Map<String,Object>> orders(){return service.orders();}
+ @GetMapping("/orders") public List<Map<String,Object>> orders(@RequestParam(required=false) Long workshopId,@RequestParam(required=false) Long customerId,@RequestParam(required=false) Long vehicleId){return service.orders(workshopId,customerId,vehicleId);}
  @PostMapping("/orders") public Map<String,Long> create(@Valid @RequestBody NewOrder r){return Map.of("id",service.create(r.vehicleId,r.workshopId,r.complaint,r.odometer));}
  @GetMapping("/orders/{id}") public Map<String,Object> detail(@PathVariable long id){return service.detail(id);}
  @PutMapping("/orders/{id}/quote") public void quote(@PathVariable long id,@Valid @RequestBody Quote r){service.diagnosis(id,r.diagnosis,r.estimate,r.version);}
+ @GetMapping("/orders/{id}/assignment-candidates") public Object assignmentCandidates(@PathVariable long id){return service.assignmentCandidates(id);}
  @PostMapping("/orders/{id}/assignments") public void assign(@PathVariable long id,@Valid @RequestBody Assignment r){service.assign(id,r.employeeId);}
  @PostMapping("/orders/{id}/status") public void status(@PathVariable long id,@Valid @RequestBody Status r){service.status(id,r.status,r.reason,r.version);}
  @PostMapping("/orders/{id}/works") public Map<String,Long> work(@PathVariable long id,@Valid @RequestBody Work r){return Map.of("id",service.work(id,r.employeeId,r.description,r.cost,r.price));}

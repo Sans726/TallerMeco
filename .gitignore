@@ -8,3 +8,6 @@ backups/
 prototype/dist/
 backend/src/main/resources/static/
 **/*.tsbuildinfo
+
+**/__pycache__/
+**/*.pyc

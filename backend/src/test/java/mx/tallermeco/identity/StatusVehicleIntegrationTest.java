@@ -85,4 +85,41 @@ class StatusVehicleIntegrationTest {
   var mechanic=helper.authenticated(helper.account("MECHANIC",true));get(mechanic,"/api/self/vehicles",200);send(mechanic,"POST","/api/self/vehicles",Map.of("workshopId",a,"vehicle",data()),403);get(mechanic,"/api/self/vehicles/workshops",403);get(reception,"/api/self/vehicles",403);
  }
 
+ @Test void lookupByVinOrPlateRespectsOwnerWorkshopAndAssignment()throws Exception{
+  var clientAccount=helper.account("CLIENT",true);var client=helper.authenticated(clientAccount);
+  jdbc.update("INSERT INTO customer(user_id,full_name) VALUES (?,'cliente consulta')",clientAccount.id());
+  long own=jdbc.queryForObject("SELECT id FROM customer WHERE user_id=?",Long.class,clientAccount.id());
+  jdbc.update("INSERT INTO customer_workshop(customer_id,workshop_id) VALUES (?,?)",own,a);
+  var ownData=data();ownData.put("plate","OWN-123");
+  long ownVehicle=send(client,"POST","/api/self/vehicles",Map.of("workshopId",a,"vehicle",ownData),200).get("id").asLong();
+  var otherData=data();otherData.put("plate","OTHER-456");
+  long otherVehicle=send(reception,"POST","/api/vehicles",Map.of("customerId",customer,"workshopId",a,"vehicle",otherData),200).get("id").asLong();
+  var sharedPlateData=data();sharedPlateData.put("plate","OWN-123");
+  send(reception,"POST","/api/vehicles",Map.of("customerId",customer,"workshopId",a,"vehicle",sharedPlateData),200);
+  String ownVin=ownData.get("vin").toString();
+  assertEquals(ownVehicle,get(client,"/api/self/vehicles?query="+ownVin.toUpperCase(),200).get(0).get("id").asLong());
+  var ownMatches=get(client,"/api/self/vehicles?query=own-123",200);assertEquals(1,ownMatches.size());assertEquals(ownVehicle,ownMatches.get(0).get("id").asLong());
+  assertEquals(0,get(client,"/api/self/vehicles?query=other-456",200).size());
+  assertEquals(0,get(client,"/api/self/vehicles?query="+otherData.get("vin"),200).size());
+  assertEquals(0,get(client,"/api/self/vehicles?query=%27%20OR%201%3D1",200).size());
+  get(helper.new Browser(),"/api/self/vehicles?query=own-123",401);
+  get(reception,"/api/self/vehicles?query=own-123",403);
+  assertEquals(2,get(reception,"/api/vehicles?workshopId="+a+"&query=own-123",200).get("totalItems").asInt());
+  var match=get(reception,"/api/vehicles?workshopId="+a+"&query="+ownVin,200).get("items").get(0);
+  assertEquals(own,match.get("customerId").asLong());assertEquals("cliente consulta",match.get("customerName").asText());
+  assertEquals(0,get(admin,"/api/vehicles?workshopId="+b+"&query="+ownVin,200).get("totalItems").asInt());
+  get(reception,"/api/vehicles?workshopId="+b+"&query="+ownVin,404);
+  jdbc.update("INSERT INTO customer_workshop(customer_id,workshop_id) VALUES (?,?)",own,b);
+  assertEquals(1,get(admin,"/api/vehicles?workshopId="+b+"&query="+ownVin,200).get("totalItems").asInt());
+  long order=send(admin,"POST","/api/orders",Map.of("vehicleId",ownVehicle,"workshopId",a,"complaint","Revisión"),200).get("id").asLong();
+  var mechanicAccount=helper.account("MECHANIC",true);var mechanic=helper.authenticated(mechanicAccount);
+  long employee=jdbc.queryForObject("SELECT id FROM employee WHERE user_id=?",Long.class,mechanicAccount.id());
+  send(admin,"PUT","/api/workshops/"+a+"/users/"+mechanicAccount.id(),Map.of("active",true),200);
+  send(admin,"POST","/api/orders/"+order+"/assignments",Map.of("employeeId",employee),200);
+  assertEquals(ownVehicle,get(mechanic,"/api/self/vehicles?query=own-123",200).get(0).get("id").asLong());
+  assertEquals(ownVehicle,get(mechanic,"/api/self/vehicles?query="+ownVin,200).get(0).get("id").asLong());
+  assertEquals(0,get(mechanic,"/api/self/vehicles?query=other-456",200).size());
+  assertNotEquals(ownVehicle,otherVehicle);
+ }
+
 }
