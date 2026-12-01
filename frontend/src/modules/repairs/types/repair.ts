@@ -1,4 +1,5 @@
 export interface RepairOrder {
+ vehicle_type?:string;jack_present?:boolean;spare_tire_present?:boolean;customer_defects?:boolean;defects_description?:string;received_by?:string;received_at?:string;delivered_at?:string
  id:number;folio:string|null;version?:number;status:string;workshop_id:number|null;customer_id:number;vehicle_id:number
  complaint:string;odometer_km:number|null;fuel_level:string;intake_condition:string|null
  diagnosis?:string|null;commercial_summary:string|null;handoff_state?:string;current_quotation_id?:number|null

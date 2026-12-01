@@ -209,15 +209,15 @@ def main():
             target=[a,a,b,c,a][customer_index]
             row=admin.request('POST','/vehicles',{'customerId':customers[customer_index],'workshopId':target,'vehicle':data})
             vehicles.append(row)
-        order=admin.request('POST','/orders',{'vehicleId':vehicles[0]['id'],'workshopId':a,'complaint':'Revision ficticia'})['id']
+        order=admin.request('POST','/orders',{'vehicleId':vehicles[0]['id'],'workshopId':a,'complaint':'Revision ficticia','odometer':45000,'vehicleType':'Automóvil','jackPresent':True,'spareTirePresent':True,'customerDefects':False,'defectsDescription':''})['id']
         admin.request('POST',f'/orders/{order}/assignments',{'employeeId':mechanic_id})
-        other_order=admin.request('POST','/orders',{'vehicleId':vehicles[5]['id'],'workshopId':b,'complaint':'Revisión de frenos en taller Beta'})['id']
+        other_order=admin.request('POST','/orders',{'vehicleId':vehicles[5]['id'],'workshopId':b,'complaint':'Revisión de frenos en taller Beta','odometer':45000,'vehicleType':'Automóvil','jackPresent':True,'spareTirePresent':True,'customerDefects':False,'defectsDescription':''})['id']
         # Validate HTTP against the real app before presenting the instance to the user.
         receptionist=Browser(base);receptionist.login('recepcion@example.invalid',ui_password)
         client=Browser(base);client.login('cliente1@example.invalid',ui_password)
         mechanic=Browser(base);mechanic.login('mecanico@example.invalid',ui_password)
         advisor=Browser(base);advisor.login('asesor@example.invalid',ui_password)
-        receptionist.request('POST','/orders',{'vehicleId':vehicles[3]['id'],'workshopId':a,'complaint':'Mantenimiento preventivo y revisión general','odometer':45000})
+        receptionist.request('POST','/orders',{'vehicleId':vehicles[3]['id'],'workshopId':a,'complaint':'Mantenimiento preventivo y revisión general','odometer':45000,'vehicleType':'Automóvil','jackPresent':True,'spareTirePresent':True,'customerDefects':False,'defectsDescription':''})
         require_order=advisor.request('GET',f'/orders/{order}')
         assert require_order['folio'].startswith('TM-')
         advisor.request('GET',f'/orders/{other_order}',expected=404)
@@ -233,8 +233,8 @@ def main():
             mechanic.request('POST',f'/orders/{order_id}/acceptance',{'version':current(order_id)})
             mechanic.request('PUT',f'/orders/{order_id}/diagnosis',{'internal':'Pruebas internas: holgura en bujes delanteros y desgaste de balatas. Revisar torque de fijaciones.','summary':'Se recomienda renovar los bujes de suspensión y revisar el sistema de frenos para recuperar estabilidad y seguridad.','version':current(order_id)})
         handoff(order)
-        issued_order=receptionist.request('POST','/orders',{'vehicleId':vehicles[1]['id'],'workshopId':a,'complaint':'Vibración y ruido en suspensión delantera','odometer':62000})['id']
-        receptionist.request('PUT',f'/orders/{issued_order}/intake',{'complaint':'Vibración y ruido en suspensión delantera','odometer':62000,'fuelLevel':'HALF','condition':'Rayón superficial en fascia delantera. Se recibe llave y tarjeta de circulación.','version':0})
+        issued_order=receptionist.request('POST','/orders',{'vehicleId':vehicles[1]['id'],'workshopId':a,'complaint':'Vibración y ruido en suspensión delantera','odometer':62000,'vehicleType':'Automóvil','jackPresent':True,'spareTirePresent':True,'customerDefects':True,'defectsDescription':'Ruido y vibración en suspensión delantera'})['id']
+        admin.request('PUT',f'/orders/{issued_order}/intake',{'complaint':'Vibración y ruido en suspensión delantera','odometer':62000,'fuelLevel':'HALF','condition':'Rayón superficial en fascia delantera. Se recibe llave y tarjeta de circulación.','version':0})
         diagnose(issued_order)
         quote_data={'date':time.strftime('%Y-%m-%d'),'validUntil':time.strftime('%Y-%m-%d',time.localtime(time.time()+30*86400)),
                     'summary':'Sustitución de bujes delanteros y revisión del sistema de frenos. Se realizará alineación y prueba de manejo al terminar.',
@@ -246,7 +246,7 @@ def main():
                      {'kind':'OTHER','description':'Consumibles para instalación','quantity':'1','unitPrice':'120.00'}]}
         quotation=receptionist.request('POST',f'/orders/{issued_order}/quotations',quote_data)['id']
         receptionist.request('POST',f'/orders/{issued_order}/quotations/{quotation}/issue',{'version':0})
-        draft_order=receptionist.request('POST','/orders',{'vehicleId':vehicles[4]['id'],'workshopId':a,'complaint':'Mantenimiento preventivo y revisión de encendido','odometer':45000})['id']
+        draft_order=receptionist.request('POST','/orders',{'vehicleId':vehicles[4]['id'],'workshopId':a,'complaint':'Mantenimiento preventivo y revisión de encendido','odometer':45000,'vehicleType':'Automóvil','jackPresent':True,'spareTirePresent':True,'customerDefects':False,'defectsDescription':''})['id']
         diagnose(draft_order)
         mechanic.request('POST',f'/orders/{draft_order}/quotations',quote_data)
         # A synthetic illustration is deliberately labelled as test evidence, not a real photo.

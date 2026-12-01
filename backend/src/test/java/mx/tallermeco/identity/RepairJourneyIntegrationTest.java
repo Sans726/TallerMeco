@@ -50,10 +50,20 @@ class RepairJourneyIntegrationTest {
    Map.of("kind","LABOR","description","Revisión y mano de obra","quantity","1","unitPrice","250.00"));
   return new LinkedHashMap<>(Map.of("date","2026-12-01","validUntil","2026-12-31","summary","Reparación de suspensión y revisión de frenos.","observations","Precios en pesos mexicanos. Garantía del servicio.","taxRate","0.1600","version",0,"items",items));
  }
+ @Test void mandatoryReceptionInventoryAndInitialPhotographsAreAtomic()throws Exception{
+  var payload=new LinkedHashMap<>(f.orderBody(f.a,f.vehicle));payload.remove("odometer");f.send(f.reception,"POST","/api/orders",payload,400);
+  payload.put("odometer",74000);payload.put("customerDefects",true);f.send(f.reception,"POST","/api/orders",payload,409);payload.put("defectsDescription","Rayón en puerta derecha");
+  String boundary="reception-"+UUID.randomUUID();var body=new ByteArrayOutputStream();
+  body.write(("--"+boundary+"\r\nContent-Disposition: form-data; name=\"order\"\r\nContent-Type: application/json\r\n\r\n"+json.writeValueAsString(payload)+"\r\n--"+boundary+"\r\nContent-Disposition: form-data; name=\"photos\"; filename=\"recepcion.png\"\r\nContent-Type: image/png\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+  var image=new BufferedImage(60,40,BufferedImage.TYPE_INT_RGB);ImageIO.write(image,"png",body);body.write(("\r\n--"+boundary+"--\r\n").getBytes(StandardCharsets.UTF_8));
+  var response=f.reception.client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/orders")).header("Content-Type","multipart/form-data; boundary="+boundary).header(f.reception.header,f.reception.token).POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray())).build(),HttpResponse.BodyHandlers.ofString());
+  assertEquals(200,response.statusCode(),response.body());long created=json.readTree(response.body()).get("id").asLong();var order=f.get(f.reception,"/api/orders/"+created,200);
+  assertEquals("Automóvil",order.get("vehicle_type").asText());assertTrue(order.get("jack_present").asBoolean());assertTrue(order.get("spare_tire_present").asBoolean());assertEquals("Rayón en puerta derecha",order.get("defects_description").asText());assertEquals(f.receptionist.id(),order.get("created_by").asLong());assertFalse(order.get("received_at").isNull());assertTrue(order.get("delivered_at").isNull());assertEquals(1,f.get(f.reception,"/api/orders/"+created+"/photos",200).size());
+ }
  @Test void receptionEditingPrimaryHandoffAndDiagnosisAreVersionedAndPrivate()throws Exception{
   String folio=f.get(f.reception,path(),200).get("folio").asText();
   var intake=Map.of("complaint","Ruido al circular","odometer",65000,"fuelLevel","HALF","condition","Fascia con rayón previo","version",0);
-  f.send(f.reception,"PUT",path()+"/intake",intake,200);f.send(f.reception,"PUT",path()+"/intake",intake,409);
+  f.send(f.reception,"PUT",path()+"/intake",intake,403);f.send(f.admin,"PUT",path()+"/intake",intake,200);f.send(f.admin,"PUT",path()+"/intake",intake,409);
   assertEquals(folio,f.get(f.reception,path(),200).get("folio").asText());
   f.send(f.reception,"PUT",path()+"/responsible",Map.of("employeeId",f.employee,"version",version()),404);
   f.send(f.admin,"PUT","/api/employees/"+f.technician.id()+"/diagnosis-capability",Map.of("enabled",true),200);
@@ -63,6 +73,7 @@ class RepairJourneyIntegrationTest {
   f.send(f.advisor,"POST",path()+"/handoff",Map.of("note","NOTA INTERNA SECRETA","version",version()),200);
   long before=version();f.send(f.mechanic,"POST",path()+"/acceptance",Map.of("version",before),200);f.send(f.mechanic,"POST",path()+"/acceptance",Map.of("version",before),409);
   f.send(f.mechanic,"PUT",path()+"/diagnosis",Map.of("internal","DIAGNÓSTICO INTERNO SECRETO","summary","Revisión de suspensión recomendada.","version",version()),200);
+  assertTrue(f.get(f.reception,path(),200).get("delivered_at").isNull());
   var visible=f.get(f.client,path(),200);assertEquals("Ruido al circular",visible.get("complaint").asText());assertEquals("HALF",visible.get("fuel_level").asText());assertTrue(visible.has("commercial_summary"));assertFalse(visible.has("diagnosis"));assertFalse(visible.toString().contains("SECRETO"));assertFalse(f.get(f.client,path()+"/workflow",200).has("events"));
   assertEquals(5,jdbc.queryForObject("SELECT COUNT(*) FROM order_event WHERE order_id=?",Integer.class,id));
   for(var user:List.of(f.client,f.reception,f.advisor))f.send(user,"PUT",path()+"/diagnosis",Map.of("internal","Intento","summary","Intento","version",version()),403);

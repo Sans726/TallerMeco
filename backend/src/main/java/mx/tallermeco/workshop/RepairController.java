@@ -13,13 +13,13 @@ import java.util.*;
 public class RepairController {
  private final RepairFlowService flow;private final OrderPhotoService photos;private final QuotationService quotes;
  public RepairController(RepairFlowService flow,OrderPhotoService photos,QuotationService quotes){this.flow=flow;this.photos=photos;this.quotes=quotes;}
- public record Intake(@NotBlank @Size(max=3000) String complaint,@Min(0) Integer odometer,@NotBlank String fuelLevel,@NotNull @Size(max=3000) String condition,long version){}
+ public record Intake(@NotBlank @Size(max=3000) String complaint,@NotNull @Min(0) Integer odometer,@NotBlank String fuelLevel,@NotNull @Size(max=3000) String condition,long version,@Size(max=80) String vehicleType,Boolean jackPresent,Boolean spareTirePresent,Boolean customerDefects,@Size(max=3000) String defectsDescription){}
  public record Responsible(@Positive long employeeId,long version){}
  public record Handoff(@NotNull @Size(max=1000) String note,long version){}
  public record Version(long version){}
  public record Diagnosis(@NotBlank @Size(max=10000) String internal,@NotBlank @Size(max=5000) String summary,long version){}
  @GetMapping("/workflow") public Object workflow(@PathVariable long order){return flow.context(order);}
- @PutMapping("/intake") public void intake(@PathVariable long order,@Valid @RequestBody Intake r){flow.intake(order,r.complaint(),r.odometer(),r.fuelLevel(),r.condition(),r.version());}
+ @PutMapping("/intake") public void intake(@PathVariable long order,@Valid @RequestBody Intake r){flow.intake(order,r.complaint(),r.odometer(),r.fuelLevel(),r.condition(),r.version(),r.vehicleType(),r.jackPresent(),r.spareTirePresent(),r.customerDefects(),r.defectsDescription());}
  @PutMapping("/responsible") public void responsible(@PathVariable long order,@Valid @RequestBody Responsible r){flow.responsible(order,r.employeeId(),r.version());}
  @PostMapping("/handoff") public void handoff(@PathVariable long order,@Valid @RequestBody Handoff r){flow.handoff(order,r.note(),r.version());}
  @PostMapping("/acceptance") public void accept(@PathVariable long order,@Valid @RequestBody Version r){flow.accept(order,r.version());}

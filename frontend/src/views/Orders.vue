@@ -3,7 +3,6 @@ import {ref,computed,onMounted,watch} from 'vue'
 import {useRoute,useRouter} from 'vue-router'
 import {api,session,statuses,date,money,notify,type Row} from '../api'
 import VehiclePicker from '../modules/vehicles/components/VehiclePicker.vue'
-import ValidatedInput from '../modules/shared/ValidatedInput.vue'
 import LoadingRows from '../components/LoadingRows.vue'
 import Icon from '../components/Icon.vue'
 import Badge from '../components/Badge.vue'
@@ -15,7 +14,9 @@ const workshopId=ref(''),customerId=ref(''),vehicleId=ref(''),query=ref(''),filt
 const show=ref(false),busy=ref(false),error=ref(''),pageError=ref(''),loading=ref(true)
 const canCreate=computed(()=>['ADMIN','RECEPTIONIST'].includes(session.user?.role))
 const internal=computed(()=>session.user?.role!=='CLIENT')
-const form=ref({vehicleId:'' as number|'',workshopId:'' as number|'',complaint:'',odometer:''})
+const form=ref({vehicleId:'' as number|'',workshopId:'' as number|'',complaint:'',odometer:'',vehicleType:'',jackPresent:false,spareTirePresent:false,customerDefects:false,defectsDescription:''})
+const photos=ref<File[]>([])
+function selectPhotos(event:Event){photos.value=Array.from((event.target as HTMLInputElement).files||[])}
 const scopedOptions=computed(()=>options.value.filter(r=>!workshopId.value||String(r.workshop_id)===workshopId.value))
 const customers=computed(()=>[...new Map(scopedOptions.value.map(r=>[r.customer_id,{id:r.customer_id,name:r.customer_name}])).values()])
 const vehicles=computed(()=>[...new Map(scopedOptions.value.filter(r=>!customerId.value||String(r.customer_id)===customerId.value).map(r=>[r.vehicle_id,{id:r.vehicle_id,name:`${r.make} ${r.model} · ${r.license_plate||'Sin matrícula'}`}])).values()])
@@ -41,7 +42,9 @@ async function save(){
   if(busy.value)return
   busy.value=true;error.value=''
   try{
-    const result=await api<{id:number}>('/orders','POST',{...form.value,vehicleId:Number(form.value.vehicleId),workshopId:Number(form.value.workshopId),odometer:form.value.odometer?Number(form.value.odometer):null})
+    if(!photos.value.length)throw new Error('Adjunta al menos una fotografía de recepción')
+    const data=new FormData();data.append('order',new Blob([JSON.stringify({...form.value,vehicleId:Number(form.value.vehicleId),workshopId:Number(form.value.workshopId),odometer:form.value.odometer===''?null:Number(form.value.odometer)})],{type:'application/json'}));for(const photo of photos.value)data.append('photos',photo)
+    const result=await api<{id:number}>('/orders','POST',data)
     show.value=false;notify('Orden creada');await router.push('/orders/'+result.id)
   }catch(e){error.value=(e as Error).message}
   finally{busy.value=false}
@@ -95,14 +98,17 @@ onMounted(async()=>{
     </div>
     <div v-if="!loading&&!pageError" class="table-footer">{{filtered.length}} órdenes · Mostrando hasta 500 registros</div>
   </section>
-  <Modal v-if="show" title="Recibir un vehículo" :busy="busy" :error="error" @close="show=false" @submit="save">
-    <VehiclePicker v-model="form.vehicleId" v-model:workshop="form.workshopId" :disabled="busy"/>
-    <label>¿Qué necesita el vehículo?<textarea v-model="form.complaint" required maxlength="3000" placeholder="Describe el motivo de la visita…"></textarea></label>
-    <ValidatedInput v-model="form.odometer" name="odometer" label="Kilometraje" kind="odometer"/>
+  <Modal v-if="show" title="Recibir un vehículo" submit-label="Registrar orden" wide scroll-content :busy="busy" :error="error" @close="show=false" @submit="save">
+    <section class="reception-section"><h3>1. Cliente y vehículo</h3><VehiclePicker v-model="form.vehicleId" v-model:workshop="form.workshopId" :disabled="busy"/><p class="field-hint">Las placas y el cliente corresponden al vehículo seleccionado.</p></section>
+    <section class="reception-section"><h3>2. Inventario y condiciones de ingreso</h3><div class="form-grid"><label>Kilometraje<input v-model="form.odometer" required type="number" min="0" max="2147483647" step="1"></label><label>Tipo de vehículo<select v-model="form.vehicleType" required><option disabled value="">Selecciona un tipo</option><option>Automóvil</option><option>SUV</option><option>Camioneta</option><option>Motocicleta</option><option>Vehículo comercial</option><option>Otro</option></select></label><label>¿Cuenta con gato?<select v-model="form.jackPresent"><option :value="true">Sí</option><option :value="false">No</option></select></label><label>¿Cuenta con llanta de refacción?<select v-model="form.spareTirePresent"><option :value="true">Sí</option><option :value="false">No</option></select></label></div><label>¿El cliente reporta desperfectos?<select v-model="form.customerDefects"><option :value="true">Sí</option><option :value="false">No</option></select></label><label v-if="form.customerDefects">Desperfectos reportados<textarea v-model="form.defectsDescription" required maxlength="3000"></textarea></label></section>
+    <section class="reception-section"><h3>3. Servicio solicitado</h3><label>Descripción del servicio<textarea v-model="form.complaint" required maxlength="3000" placeholder="Describe el motivo de la visita…"></textarea></label></section>
+    <section class="reception-section"><h3>4. Evidencia fotográfica</h3><label>Condiciones de recepción<input type="file" accept="image/jpeg,image/png" multiple required @change="selectPhotos"></label><p class="field-hint">{{photos.length}} fotografía(s) seleccionada(s). JPG o PNG; máximo 15 MB por imagen.</p><ul v-if="photos.length"><li v-for="(photo,index) in photos" :key="index">{{photo.name}}</li></ul></section>
+    <section class="reception-section"><h3>5. Control de recepción</h3><p>Recibe: <strong>{{session.user?.displayName||session.user?.email}}</strong></p><p class="field-hint">El folio y la fecha y hora de entrada se registran automáticamente. La salida queda pendiente hasta la entrega efectiva al cliente.</p></section>
   </Modal>
 </template>
 
 <style scoped>
+.reception-section{padding-bottom:18px;margin-bottom:20px;border-bottom:1px solid var(--border)}.reception-section h3{color:var(--primary,#36583d);margin-bottom:18px;font-size:15px}.reception-section li{font-size:12px;margin:6px 0;overflow-wrap:anywhere}
 .order-filters{display:flex;flex-wrap:wrap;align-items:end;gap:16px;padding:20px 22px;border-bottom:1px solid var(--border);background:#fbfcfa}
 .order-filters label{flex:1;min-width:170px;margin:0}
 .order-filters select{width:100%;max-width:100%}

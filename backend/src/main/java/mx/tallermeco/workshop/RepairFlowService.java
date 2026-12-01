@@ -36,10 +36,11 @@ public class RepairFlowService {
   result.put("events",db.list("SELECT h.id,h.kind,h.note,h.created_at,u.display_name,u.email actor,e.full_name responsible FROM order_event h JOIN app_user u ON u.id=h.actor_id LEFT JOIN employee e ON e.id=h.employee_id WHERE h.order_id=? ORDER BY h.id DESC",id));
   return result;
  }
- @Transactional public void intake(long id,String complaint,Integer odometer,String fuel,String condition,long version){
-  manager();var o=orders.order(id,true);orders.writable(o);version(o,version);
+ @Transactional public void intake(long id,String complaint,Integer odometer,String fuel,String condition,long version,String vehicleType,Boolean jack,Boolean spare,Boolean defects,String description){
+  actor.admin();var o=orders.order(id,true);orders.writable(o);version(o,version);
   Store.require(Set.of("UNKNOWN","EMPTY","QUARTER","HALF","THREE_QUARTERS","FULL").contains(fuel),"Nivel de combustible inválido");
   db.update("UPDATE service_order SET complaint=?,odometer_km=?,fuel_level=?,intake_condition=?,version=version+1 WHERE id=?",complaint,odometer,fuel,condition,id);
+  if(vehicleType!=null){Store.require(!vehicleType.isBlank()&&jack!=null&&spare!=null&&defects!=null&&description!=null,"Completa el inventario de recepción");Store.require(!defects||!description.isBlank(),"Describe los desperfectos reportados");db.update("UPDATE service_order SET vehicle_type=?,jack_present=?,spare_tire_present=?,customer_defects=?,defects_description=? WHERE id=?",vehicleType,jack,spare,defects,defects?description:"",id);}
   event(id,"INTAKE_UPDATED",null,"Datos de ingreso actualizados");
  }
  @Transactional public void responsible(long id,long employee,long version){

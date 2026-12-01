@@ -47,13 +47,13 @@ class OrderFoundationsIntegrationTest {
   vehicle=newVehicle();employee=jdbc.queryForObject("SELECT id FROM employee WHERE user_id=?",Long.class,technician.id());
   for(var account:List.of(receptionist,adviser,technician))associate(account.id(),a,true);
  }
- long newVehicle(){jdbc.update("INSERT INTO vehicle(customer_id,make,model) VALUES (?,'Honda',?)",customer,UUID.randomUUID().toString());return jdbc.queryForObject("SELECT MAX(id) FROM vehicle WHERE customer_id=?",Long.class,customer);}
+ long newVehicle(){jdbc.update("INSERT INTO vehicle(customer_id,make,model,license_plate) VALUES (?,'Honda',?,'TST-123')",customer,UUID.randomUUID().toString());return jdbc.queryForObject("SELECT MAX(id) FROM vehicle WHERE customer_id=?",Long.class,customer);}
  JsonNode send(AuthenticationIntegrationTest.Browser browser,String method,String path,Object body,int status)throws Exception{
   var response=helper.request(browser,method,path,body,true);assertEquals(status,response.statusCode(),response.body());return response.body().isEmpty()?json.createObjectNode():json.readTree(response.body());
  }
  JsonNode get(AuthenticationIntegrationTest.Browser browser,String path,int status)throws Exception{var response=browser.get(path);assertEquals(status,response.statusCode(),response.body());return json.readTree(response.body());}
  void associate(long user,long workshop,boolean active)throws Exception{send(admin,"PUT","/api/workshops/"+workshop+"/users/"+user,Map.of("active",active),200);}
- Map<String,Object> orderBody(long workshop,long v){return Map.of("vehicleId",v,"workshopId",workshop,"complaint","Revisión ficticia","odometer",1200);}
+ Map<String,Object> orderBody(long workshop,long v){return Map.of("vehicleId",v,"workshopId",workshop,"complaint","Revisión ficticia","odometer",1200,"vehicleType","Automóvil","jackPresent",true,"spareTirePresent",true,"customerDefects",false,"defectsDescription","");}
  long create(AuthenticationIntegrationTest.Browser browser,long workshop)throws Exception{return send(browser,"POST","/api/orders",orderBody(workshop,vehicle),200).get("id").asLong();}
  @Test void receptionistCreatesAdvisorReadsAndFiltersCannotCrossWorkshops()throws Exception{
   long id=create(reception,a),other=create(admin,b);var detail=get(reception,"/api/orders/"+id,200);
@@ -157,8 +157,8 @@ class OrderFoundationsIntegrationTest {
   assertEquals(5,jdbc.queryForObject("SELECT stock FROM part WHERE id=?",java.math.BigDecimal.class,part).intValue());
   status(mechanic,id,"READY");
   send(admin,"POST",base+"/payments",Map.of("kind","PAYMENT","amount",100,"method","CASH","reason","Pago ficticio","requestKey",UUID.randomUUID().toString()),200);
-  status(admin,id,"DELIVERED");assertFalse(get(reception,"/api/vehicles/"+vehicle+"?workshopId="+a,200).get("inService").asBoolean());
-  long cancelled=create(reception,a);status(admin,cancelled,"CANCELLED");assertEquals("CANCELLED",get(admin,"/api/orders/"+cancelled,200).get("status").asText());
+  assertTrue(get(admin,base,200).get("delivered_at").isNull());status(admin,id,"DELIVERED");assertFalse(get(admin,base,200).get("delivered_at").isNull());assertFalse(get(reception,"/api/vehicles/"+vehicle+"?workshopId="+a,200).get("inService").asBoolean());
+  long cancelled=create(reception,a);status(admin,cancelled,"CANCELLED");assertEquals("CANCELLED",get(admin,"/api/orders/"+cancelled,200).get("status").asText());assertTrue(get(admin,"/api/orders/"+cancelled,200).get("delivered_at").isNull());
   assertEquals(6,get(admin,base,200).get("history").size());
  }
  void status(AuthenticationIntegrationTest.Browser browser,long id,String next)throws Exception{

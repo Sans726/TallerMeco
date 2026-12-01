@@ -57,6 +57,7 @@ public class WorkshopService {
   var o=new LinkedHashMap<>(order(id,false));
   if(actor.is("CLIENT"))return clientDetail(o);
 
+  o.put("received_by",db.one("SELECT COALESCE(NULLIF(u.display_name,''),(SELECT e.full_name FROM employee e WHERE e.user_id=u.id),u.email) display_name FROM app_user u WHERE u.id=?",o.get("created_by")).get("display_name"));
   o.put("vehicle",db.one("SELECT id,make,model,model_year,license_plate,vin FROM vehicle WHERE id=?",o.get("vehicle_id")));
   o.put("customer",db.one("SELECT id,full_name FROM customer WHERE id=?",o.get("customer_id")));
   o.put("assignments",db.list("SELECT a.employee_id,e.full_name FROM order_assignment a JOIN employee e ON e.id=a.employee_id WHERE a.order_id=?",id));
@@ -68,7 +69,8 @@ public class WorkshopService {
  }
  private Map<String,Object> clientDetail(Map<String,Object> raw){
   var result=new LinkedHashMap<String,Object>();
-  for(String field:List.of("id","folio","workshop_id","customer_id","vehicle_id","status","complaint","odometer_km","received_at","closed_at","currency","fuel_level","intake_condition","commercial_summary","current_quotation_id"))result.put(field,raw.get(field));
+  for(String field:List.of("id","folio","workshop_id","customer_id","vehicle_id","status","complaint","odometer_km","received_at","closed_at","currency","fuel_level","intake_condition","commercial_summary","current_quotation_id","vehicle_type","jack_present","spare_tire_present","customer_defects","defects_description","delivered_at"))result.put(field,raw.get(field));
+  result.put("received_by",db.one("SELECT COALESCE(NULLIF(u.display_name,''),(SELECT e.full_name FROM employee e WHERE e.user_id=u.id),u.email) display_name FROM app_user u WHERE u.id=?",raw.get("created_by")).get("display_name"));
   long id=Store.number(raw.get("id"));
   result.put("vehicle",db.one("SELECT id,make,model,model_year,license_plate,vin FROM vehicle WHERE id=?",raw.get("vehicle_id")));
   result.put("customer",db.one("SELECT id,full_name FROM customer WHERE id=?",raw.get("customer_id")));
@@ -80,6 +82,7 @@ public class WorkshopService {
  // READ_COMMITTED lets a waiting creator see counters committed after its initial identity reads.
  @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED) public long create(long vehicleId,long workshopId,String complaint,Integer odometer){if(!actor.is("ADMIN")&&!actor.is("RECEPTIONIST"))throw new AccessDeniedException("Solo administración o recepción");vehicles.get(vehicleId,workshopId);
   var v=db.one("SELECT v.* FROM vehicle v JOIN vehicle_status vs ON vs.id=v.status_id JOIN customer c ON c.id=v.customer_id JOIN customer_status cs ON cs.id=c.status_id WHERE v.id=? AND vs.allows_operations=true AND cs.allows_operations=true FOR UPDATE",vehicleId);
+  Store.require(v.get("license_plate")!=null&&!v.get("license_plate").toString().isBlank(),"Registra las placas del vehículo antes de recibirlo");
   String folio=folios.next(workshopId);
   long id=db.id("INSERT INTO service_order(workshop_id,folio,vehicle_id,customer_id,complaint,odometer_km,created_by) VALUES (?,?,?,?,?,?,?)",workshopId,folio,vehicleId,v.get("customer_id"),complaint,odometer,actor.id());
   db.update("INSERT INTO order_status_history(order_id,new_status,actor_id,reason) VALUES (?,'RECEIVED',?,'Recepción de vehículo')",id,actor.id());
@@ -131,7 +134,7 @@ public class WorkshopService {
    Store.require(money(totals(id).get("paid")).signum()==0,"Reembolsa los cobros antes de cancelar");
    db.update("UPDATE work_entry SET status='CANCELLED' WHERE order_id=?",id);
   }
-  db.update("UPDATE service_order SET status=?,closed_at="+(Set.of("DELIVERED","CANCELLED").contains(next)?"UTC_TIMESTAMP(6)":"NULL")+",version=version+1 WHERE id=?",next,id);
+  db.update("UPDATE service_order SET status=?,closed_at="+(Set.of("DELIVERED","CANCELLED").contains(next)?"UTC_TIMESTAMP(6)":"NULL")+",delivered_at="+("DELIVERED".equals(next)?"UTC_TIMESTAMP(6)":"NULL")+",version=version+1 WHERE id=?",next,id);
   db.update("INSERT INTO order_status_history(order_id,previous_status,new_status,actor_id,reason) VALUES (?,?,?,?,?)",id,prev,next,actor.id(),reason);
   audit.record(actor.id(),"ORDER_STATUS_CHANGED","order",id,Map.of("before",prev,"after",next,"reason",reason));
  }
